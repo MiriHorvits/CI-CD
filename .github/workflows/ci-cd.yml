@@ -15,12 +15,16 @@ env:
   NODE_VERSION: '22'
   IMAGE_NAME: ghcr.io/${{ github.repository }}
   CONTAINER_NAME: ice-cream-shop
+  APP_DIR: ice-cream-shop
 
 jobs:
   # ---------- 1. Continuous Integration ----------
   ci:
     name: Lint & Test
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +32,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
 
       - run: npm ci
       - run: npm run lint
@@ -38,7 +43,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dist
-          path: dist/
+          path: ${{ env.APP_DIR }}/dist/
           retention-days: 7
 
   # ---------- 2. Build & push container image ----------
@@ -76,7 +81,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ env.APP_DIR }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
